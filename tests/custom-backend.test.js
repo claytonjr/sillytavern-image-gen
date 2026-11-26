@@ -474,7 +474,7 @@ test("blocks normalized credential fields in Custom request templates", () => {
     }
 });
 
-test("permits authenticated HTTP on canonical loopback addresses", () => {
+test("permits authenticated HTTP on loopback and private LAN addresses", () => {
     assert.equal(normalizeCustomBackendConfig({
         ...baseConfig,
         url: "http://127.0.0.2/generate",
@@ -483,6 +483,18 @@ test("permits authenticated HTTP on canonical loopback addresses", () => {
         ...baseConfig,
         url: "http://localhost./generate",
     }).url, "http://localhost./generate");
+    assert.equal(normalizeCustomBackendConfig({
+        ...baseConfig,
+        url: "http://192.168.1.50/generate",
+    }).url, "http://192.168.1.50/generate");
+    assert.equal(normalizeCustomBackendConfig({
+        ...baseConfig,
+        url: "http://10.0.0.5:8188/generate",
+    }).url, "http://10.0.0.5:8188/generate");
+    assert.equal(normalizeCustomBackendConfig({
+        ...baseConfig,
+        url: "http://images.lan/generate",
+    }).url, "http://images.lan/generate");
 });
 
 test("rejects expanded request bodies that amplify repeated reference tokens", () => {

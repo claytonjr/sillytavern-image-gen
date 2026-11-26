@@ -91,14 +91,23 @@ test("CORS guidance names the exact SillyTavern origin", () => {
     assert.doesNotMatch(message, /--cors-allow-origins=\*/);
 });
 
-test("configurable provider endpoints require HTTPS except on loopback", () => {
+test("configurable provider endpoints require HTTPS except on loopback or private LAN hosts", () => {
     assert.equal(assertSafeConfigurableEndpoint("http://127.0.0.2:7860/v1"), "http://127.0.0.2:7860/v1");
     assert.equal(assertSafeConfigurableEndpoint("http://localhost./v1"), "http://localhost./v1");
+    assert.equal(assertSafeConfigurableEndpoint("http://192.168.1.50:7860/v1"), "http://192.168.1.50:7860/v1");
+    assert.equal(assertSafeConfigurableEndpoint("http://10.0.0.5:8188"), "http://10.0.0.5:8188");
+    assert.equal(assertSafeConfigurableEndpoint("http://172.16.4.4:8188/v1"), "http://172.16.4.4:8188/v1");
+    assert.equal(assertSafeConfigurableEndpoint("http://comfy.lan:8188"), "http://comfy.lan:8188");
     assert.equal(
         assertSafeConfigurableEndpoint("/proxy/openai", "Proxy URL", "https://chat.example/app"),
         "/proxy/openai",
     );
+    assert.equal(
+        assertSafeConfigurableEndpoint("/proxy/openai", "Proxy URL", "http://192.168.1.10:8000"),
+        "/proxy/openai",
+    );
     assert.throws(() => assertSafeConfigurableEndpoint("http://proxy.example/v1"), /must use HTTPS/);
+    assert.throws(() => assertSafeConfigurableEndpoint("http://8.8.8.8/v1"), /must use HTTPS/);
     assert.throws(
         () => assertSafeConfigurableEndpoint("/proxy/openai", "Proxy URL", "http://chat.example/app"),
         /must use HTTPS/,

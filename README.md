@@ -245,6 +245,8 @@ Cancellation first uses ComfyUI's targeted Jobs API when available, then safely 
 
 Select `Reverse Proxy (OpenAI-compatible)` as provider. Enter your proxy base URL (for example `https://proxy.example/v1`) and optional API key.
 
+Plain `http://` is accepted for loopback (`localhost`, `127.0.0.0/8`, `::1`) and private LAN addresses (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, link-local, `.lan`, `.local`, and single-label hostnames). Public endpoints must use HTTPS. The same rule applies to the NovelAI, GPT Image, Nanobanana, and ComfyUI proxy URL fields, and to authenticated Custom API endpoints. If SillyTavern itself is served over HTTPS, the browser will still block plain-HTTP LAN requests as mixed content.
+
 ### Endpoint mode
 
 Controls which API path QIG calls:

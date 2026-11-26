@@ -18869,6 +18869,7 @@ function createUI() {
                 <div id="qig-proxy-settings" class="qig-provider-section">
                     <label>Proxy URL</label>
                     <input id="qig-proxy-url" type="text" value="${esc(s.proxyUrl)}" placeholder="https://proxy.com/v1">
+                    <div class="form-hint" style="margin-top:4px;">HTTP is allowed for localhost and private LAN addresses (for example http://192.168.1.50:8188/v1); public endpoints must use HTTPS.</div>
                     <label>API Key (optional)</label>
                     <input id="qig-proxy-key" type="password" value="${esc(s.proxyKey)}">
                     <div class="qig-provider-ready">
