@@ -1,12 +1,34 @@
 # Quick Image Gen
 
+> **This is a fork.** This repository is a fork of
+> [platberlitz/sillytavern-image-gen](https://github.com/platberlitz/sillytavern-image-gen),
+> maintained by [claytonjr](https://github.com/claytonjr). All original design, code, and
+> documentation are by platberlitz. This fork tracks upstream `main` and adds one narrowly
+> scoped capability: **HTTP (not just HTTPS) support for loopback and private-LAN
+> image-generation endpoints.**
+>
+> **AI-assisted, not "vibe coded."** The fork change was produced with AI assistance, then
+> reviewed, tested, and verified against the project's full test suite. It is a small,
+> explicit change to the URL-safety predicate — not a blind rewrite of the extension or its
+> security model. See [AI assistance and review](#ai-assistance-and-review).
+
 Image generation in SillyTavern. 18 backends plus configurable custom APIs, 44 style presets, three LLM prompt modes, a two-step chat-scene prompt pipeline, contextual filters, batch generation, and auto-insert.
 
 ```
-Extensions -> Install from URL -> https://github.com/platberlitz/sillytavern-image-gen
+Extensions -> Install from URL -> https://github.com/claytonjr/sillytavern-image-gen
 ```
 
+Upstream project: https://github.com/platberlitz/sillytavern-image-gen
+
 Requires SillyTavern 1.14.0 or newer (extension manifest v3 and media-array support). Browser-only for most providers; CivitAI and Replicate users running `basicAuthMode: true` need the optional [server plugin](#server-plugin).
+
+## What this fork changes
+
+| Area | Upstream | This fork |
+| --- | --- | --- |
+| Proxy URL fields (Reverse Proxy, ComfyUI proxy, NovelAI, GPT Image, Nanobanana) | HTTPS required; loopback-only exception | HTTP allowed for loopback **and** private LAN hosts |
+| Authenticated Custom API (request + polling URLs) | HTTPS required; loopback-only exception | HTTP allowed for loopback **and** private LAN hosts |
+| Everything else (providers, prompts, gallery, security rules) | — | Unchanged |
 
 ## Providers
 
@@ -245,7 +267,28 @@ Cancellation first uses ComfyUI's targeted Jobs API when available, then safely 
 
 Select `Reverse Proxy (OpenAI-compatible)` as provider. Enter your proxy base URL (for example `https://proxy.example/v1`) and optional API key.
 
-Plain `http://` is accepted for loopback (`localhost`, `127.0.0.0/8`, `::1`) and private LAN addresses (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, link-local, `.lan`, `.local`, and single-label hostnames). Public endpoints must use HTTPS. The same rule applies to the NovelAI, GPT Image, Nanobanana, and ComfyUI proxy URL fields, and to authenticated Custom API endpoints. If SillyTavern itself is served over HTTPS, the browser will still block plain-HTTP LAN requests as mixed content.
+### Local LAN endpoints over HTTP
+
+Configurable endpoints accept plain `http://` when the host is local. This covers
+`localhost`, `127.0.0.0/8`, `::1`, `10.0.0.0/8`, `172.16.0.0/12`,
+`192.168.0.0/16`, link-local, CGNAT, IPv6 ULA/link-local, `*.lan`, `*.local`,
+`.home`, `.internal`, and single-label hostnames. Public hosts and IPs still
+require HTTPS.
+
+Applies to: Reverse Proxy, ComfyUI Proxy mode, NovelAI proxy, GPT Image proxy,
+Nanobanana proxy, and authenticated Custom API request/polling URLs.
+
+Still HTTPS-only by design: public endpoints, URLs with embedded credentials,
+`url_only` reference images, and remote Context Media URLs.
+
+**Mixed content:** if SillyTavern is served over `https://`, the browser blocks
+plain-HTTP LAN requests regardless of this extension. Serve SillyTavern over
+`http://` on the LAN or route through its server-side `/proxy/`.
+
+Implementation: `lib/security.js` (`isPrivateNetworkHost`),
+`lib/network-runtime.js` (`isLocalNetworkUrl` / `assertSafeConfigurableEndpoint`),
+`lib/custom-backend.js` (`assertSafeAuthDestination`). Tests:
+`tests/network-runtime.test.js`, `tests/custom-backend.test.js`.
 
 ### Endpoint mode
 
@@ -462,6 +505,25 @@ If an update breaks your setup, switch back to the previous version line without
 
 ## Changelog
 
+### Fork: LAN HTTP support (unreleased)
+
+**Added**
+
+- All configurable proxy URL fields (Reverse Proxy, ComfyUI Proxy mode, NovelAI, GPT Image,
+  Nanobanana) accept `http://` for loopback and private LAN hosts.
+- Authenticated Custom API request and polling URLs accept the same.
+
+**Security**
+
+- Public HTTP endpoints and URLs with embedded credentials remain rejected.
+- `url_only` reference images and remote Context Media remain public-HTTPS-only.
+- Mixed-content note added for HTTPS-served SillyTavern.
+
+**Verification**
+
+- New accept/reject tests in `tests/network-runtime.test.js` and
+  `tests/custom-backend.test.js`; full `npm run verify` passes (1236 tests).
+
 ### 3.5.0
 
 I kept the Configuration changes from 3.4.0 and tightened the review, saving and generation behaviour around them.
@@ -630,6 +692,24 @@ Earlier versions predate this changelog; see the commit history.
 - Connection Profiles, Generation Presets, and ComfyUI Workflow Presets merge into Configurations once, on first load after upgrading. The three legacy stores are never rewritten afterwards, so downgrading restores the previous behaviour with your old records intact.
 - Unscoped legacy `qig_gallery` and `qig_prompt_history` data is left untouched and is not assigned to the current account because its owner cannot be verified.
 
+## AI assistance and review
+
+This fork's LAN-HTTP change was developed with AI assistance. That is a disclosure, and it
+is deliberately **not** "vibe coding":
+
+- **Scoped.** Only the URL-safety predicate, the Custom API auth check, their tests, and
+  this documentation changed. No provider logic, prompt pipeline, or storage behaviour was
+  rewritten.
+- **Read before changed.** The existing `isPrivateNetworkHost` predicate was reused instead
+  of inventing a new one, keeping one source of truth for "private network".
+- **Tested.** Accept/reject cases were added for RFC1918, link-local, `.lan`, and relative
+  URLs; public HTTP and embedded credentials still fail. `npm run verify` passes syntax
+  checks, lint, and the full suite (1236 tests).
+- **Security posture preserved.** Public endpoints, credentialed URLs, `url_only` reference
+  images, and remote Context Media remain HTTPS-only.
+- **Reviewable.** The change is a small diff: `lib/security.js`, `lib/network-runtime.js`,
+  `lib/custom-backend.js`, two test files, and docs.
+
 ## Development
 
 Supported Node.js ranges are `^20.19.0 || ^22.13.0 || >=24.0.0`, matching the locked development tooling.
@@ -642,8 +722,19 @@ npm audit --audit-level=high
 
 CI runs syntax checks and the Node test suite on Node.js 20.19 and 22.13. The newer matrix job also runs a high-severity dependency audit for pull requests and pushes to `main` or `staging`.
 
+### Keeping the fork current
+
+```bash
+git fetch upstream
+git merge upstream/main
+npm ci && npm run verify
+```
+
+Only the LAN-HTTP change and this documentation should diverge from upstream.
+
 ## Credits
 
+- platberlitz: original Quick Image Gen extension (upstream, MIT)
 - Veda: ComfyUI Proxy method
 
 ## License
